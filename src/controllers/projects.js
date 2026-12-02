@@ -6,6 +6,9 @@ import {
   getProjectDetails,
   createProject,
   updateProject,
+  addVolunteer,
+  removeVolunteer,
+  isUserVolunteering,
 } from "../models/projects.js";
 
 import { getCategoriesByServiceProjectId } from "../models/categories.js";
@@ -68,14 +71,39 @@ const showProjectsPage = async (req, res) => {
 const showProjectDetailsPage = async (req, res) => {
   const id = req.params.id;
 
-  const project = await getProjectDetails(id);
-  const categories = await getCategoriesByServiceProjectId(id);
+  try {
+    const project = await getProjectDetails(id);
 
-  res.render("project", {
-    title: "Service Project Details",
-    project,
-    categories,
-  });
+    if (!project) {
+      req.flash("error", "Project not found.");
+      return res.redirect("/projects");
+    }
+
+    const categories = await getCategoriesByServiceProjectId(id);
+
+    // Check whether the user is logged in
+    const isLoggedIn = Boolean(req.session.user);
+
+    // Check whether the logged-in user has volunteered
+    let isVolunteering = false;
+
+    if (isLoggedIn) {
+      isVolunteering = await isUserVolunteering(req.session.user.user_id, id);
+    }
+
+    res.render("project", {
+      title: "Service Project Details",
+      project,
+      categories,
+      isLoggedIn,
+      isVolunteering,
+    });
+  } catch (error) {
+    console.error("Error displaying project details:", error);
+
+    req.flash("error", "Unable to load project details.");
+    res.redirect("/projects");
+  }
 };
 
 const showNewProjectForm = async (req, res) => {
@@ -183,6 +211,93 @@ const processEditProjectForm = async (req, res) => {
   }
 };
 
+
+// ========================================
+// Volunteer Controller Functions
+// ========================================
+
+// Register a logged-in user as a project volunteer
+const volunteerForProject = async (req, res) => {
+  const projectId = Number(req.params.projectId);
+  const userId = req.session.user.user_id;
+
+  if (!Number.isInteger(projectId) || projectId < 1) {
+    req.flash("error", "Invalid project.");
+    return res.redirect("/projects");
+  }
+
+  try {
+    const project = await getProjectDetails(projectId);
+
+    if (!project) {
+      req.flash("error", "Project not found.");
+      return res.redirect("/projects");
+    }
+
+    const added = await addVolunteer(userId, projectId);
+
+    if (added) {
+      req.flash("success", "You have successfully signed up to volunteer!");
+    } else {
+      req.flash("error", "You are already volunteering for this project.");
+    }
+
+    res.redirect(`/project/${projectId}`);
+
+  } catch (error) {
+    console.error("Error registering volunteer:", error);
+
+    req.flash("error", "Unable to register as a volunteer.");
+    res.redirect(`/project/${projectId}`);
+  }
+};
+
+
+// Remove a logged-in user from a project's volunteer list
+
+const removeVolunteerFromProject = async (req, res) => {
+  const projectId = Number(req.params.projectId);
+  const userId = req.session.user.user_id;
+
+  if (!Number.isInteger(projectId) || projectId < 1) {
+    req.flash("error", "Invalid project.");
+    return res.redirect("/dashboard");
+  }
+
+  try {
+    // Verify that the project exists
+    const project = await getProjectDetails(projectId);
+
+    if (!project) {
+      req.flash("error", "Project not found.");
+      return res.redirect("/dashboard");
+    }
+
+    // Remove the volunteer registration
+    const removed = await removeVolunteer(userId, projectId);
+
+    if (removed) {
+      req.flash("success", "You have withdrawn from this project.");
+    } else {
+      req.flash("error", "You are not volunteering for this project.");
+    }
+
+    // Determine where to redirect the user
+    if (req.body.returnTo === "project") {
+      return res.redirect(`/project/${projectId}`);
+    }
+
+    return res.redirect("/dashboard");
+  } catch (error) {
+    console.error("Error removing volunteer:", error);
+
+    req.flash("error", "Unable to remove your volunteer registration.");
+    return res.redirect("/dashboard");
+  }
+};
+
+
+
 // Export controller functions
 export {
   showProjectsPage,
@@ -192,4 +307,6 @@ export {
   showEditProjectForm,
   processEditProjectForm,
   projectValidation,
+  volunteerForProject,
+  removeVolunteerFromProject,
 };

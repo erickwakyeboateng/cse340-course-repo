@@ -26,6 +26,7 @@
                 <%= project.organization_name %>
             </a>
         </p>
+
         <section>
             <h2>Categories</h2>
 
@@ -44,22 +45,60 @@
                     <% } %>
         </section>
 
+        <!-- Volunteer Functionality -->
+        <% if (isLoggedIn) { %>
+            <section class="volunteer-section">
+                <h2>Volunteer for this Project</h2>
 
-        <p>
-            <% if (user && user.role_name==='admin' ) { %>
-                <a href="/edit-project/<%= project.project_id %>">Edit Project</a>
-                <% } %>
-        </p>
-        <p>
-            <% if (user && user.role_name==='admin' ) { %>
-                <a href="/project/<%= project.project_id %>/assign-categories">
-                    Edit Categories
-                </a>
-                <% } %>
-        </p>
-        <p>
-            <a href="/projects">Back to Projects</a>
-        </p>
+                <% if (isVolunteering) { %>
+
+                    <p class="success-message">
+                        You are volunteering for this project!
+                    </p>
+
+                    <form action="/project/<%= project.project_id %>/withdraw" method="POST">
+                        <input type="hidden" name="returnTo" value="project">
+
+                        <button type="submit">
+                            Remove Yourself as a Volunteer
+                        </button>
+                    </form>
+
+                    <% } else { %>
+
+                        <p>
+                            Interested in contributing to this project?
+                            Sign up to become a volunteer.
+                        </p>
+
+                        <form action="/project/<%= project.project_id %>/volunteer" method="POST">
+                            <button type="submit">
+                                Volunteer for This Project
+                            </button>
+                        </form>
+
+                        <% } %>
+            </section>
+            <% } %>
+
+                <!-- Administrator Actions -->
+                <% if (user && user.role_name==='admin' ) { %>
+                    <p>
+                        <a href="/edit-project/<%= project.project_id %>">
+                            Edit Project
+                        </a>
+                    </p>
+
+                    <p>
+                        <a href="/project/<%= project.project_id %>/assign-categories">
+                            Edit Categories
+                        </a>
+                    </p>
+                    <% } %>
+
+                        <p>
+                            <a href="/projects">Back to Projects</a>
+                        </p>
 
     </main>
 

@@ -45,6 +45,8 @@ import {
   showEditProjectForm,
   processEditProjectForm,
   projectValidation,
+  volunteerForProject,
+  removeVolunteerFromProject,
 } from "./controllers/projects.js";
 
 const router = express.Router();
@@ -152,5 +154,14 @@ router.get("/users", requireRole("admin"), showUsers);
 
 // Error-handling routes
 router.get("/test-error", testErrorPage);
+
+// Volunteer routes
+router.post("/project/:projectId/volunteer", requireLogin, volunteerForProject);
+
+router.post(
+  "/project/:projectId/withdraw",
+  requireLogin,
+  removeVolunteerFromProject,
+);
 
 export default router;

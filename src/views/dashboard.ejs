@@ -33,8 +33,79 @@
                 </div>
             </section>
 
+            <!-- My Volunteer Projects -->
+            <section class="dashboard-volunteers">
+                <div class="dashboard-card-heading">
+                    <h2>My Volunteer Projects</h2>
+                    <span class="volunteer-count">
+                        <%= (volunteerProjects || []).length %>
+                    </span>
+                </div>
+
+                <% if (volunteerProjects && volunteerProjects.length> 0) { %>
+
+                    <div class="volunteer-project-list">
+
+                        <% volunteerProjects.forEach(project=> { %>
+
+                            <article class="volunteer-project-card">
+
+                                <h3>
+                                    <a href="/project/<%= project.project_id %>">
+                                        <%= project.title %>
+                                    </a>
+                                </h3>
+
+                                <p>
+                                    <strong>Organization:</strong>
+                                    <%= project.organization_name %>
+                                </p>
+
+                                <p>
+                                    <strong>Location:</strong>
+                                    <%= project.location %>
+                                </p>
+
+                                <p>
+                                    <strong>Project Date:</strong>
+                                    <%= project.formatted_date %>
+                                </p>
+
+                                <form action="/project/<%= project.project_id %>/withdraw" method="POST">
+                                    <input type="hidden" name="returnTo" value="dashboard">
+
+                                    <button type="submit">
+                                        Remove Myself
+                                    </button>
+                                </form>
+
+                            </article>
+
+                            <% }); %>
+
+                    </div>
+
+                    <% } else { %>
+
+                        <div class="volunteer-empty-state">
+                            <h3>No Volunteer Projects Yet</h3>
+
+                            <p>
+                                You haven't signed up to volunteer for any projects yet.
+                                Explore our service projects and find one you'd like to support.
+                            </p>
+
+                            <a href="/projects">
+                                Explore Service Projects
+                            </a>
+                        </div>
+
+                        <% } %>
+            </section>
+
             <!-- Admin section - only visible to admins -->
             <% if (user && user.role_name==='admin' ) { %>
+
                 <section class="dashboard-admin">
                     <div class="dashboard-card-heading">
                         <h2>Administration</h2>
@@ -50,6 +121,7 @@
                         <span class="admin-arrow">&rarr;</span>
                     </a>
                 </section>
+
                 <% } %>
 
         </div>
